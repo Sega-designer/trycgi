@@ -326,6 +326,39 @@
     padding: 8px 16px;
   }
 
+  #dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 4px;
+  }
+
+  .dpad-btn {
+    background: #1e1e36;
+    border: 1px solid #3a3a5a;
+    color: #7c6dfa;
+    font-size: 1.1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.1s, transform 0.08s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dpad-btn:active {
+    background: #2e2e56;
+    transform: scale(0.91);
+  }
+
+  .dpad-center {
+    background: #12121e;
+    border-radius: 50%;
+    border: 1px solid #2a2a4a;
+  }
+
   #btn-levels:hover { background: #2a2a4a; }
 </style>
 </head>
@@ -354,6 +387,17 @@
     <canvas id="canvas"></canvas>
   </div>
   <div id="hint-line"></div>
+  <div id="dpad">
+    <div></div>
+    <button class="dpad-btn" id="dpad-up">▲</button>
+    <div></div>
+    <button class="dpad-btn" id="dpad-left">◀</button>
+    <div class="dpad-center"></div>
+    <button class="dpad-btn" id="dpad-right">▶</button>
+    <div></div>
+    <button class="dpad-btn" id="dpad-down">▼</button>
+    <div></div>
+  </div>
   <div id="controls">
     <button id="btn-restart">↺ RESTART</button>
     <button id="btn-hint">💡 HINT <span id="hint-count">×3</span></button>
@@ -853,6 +897,22 @@ document.getElementById('btn-retry-overlay').addEventListener('click', () => {
 });
 
 document.getElementById('btn-levels').addEventListener('click', showLevelSelect);
+
+['up','down','left','right'].forEach(dir => {
+  const btn = document.getElementById('dpad-' + dir);
+  const d = { up: [-1,0], down: [1,0], left: [0,-1], right: [0,1] }[dir];
+  btn.addEventListener('click', () => move(d[0], d[1]));
+  // Hold-to-repeat
+  let holdTimer;
+  btn.addEventListener('pointerdown', () => {
+    holdTimer = setTimeout(function repeat() {
+      move(d[0], d[1]);
+      holdTimer = setTimeout(repeat, 100);
+    }, 350);
+  });
+  btn.addEventListener('pointerup', () => clearTimeout(holdTimer));
+  btn.addEventListener('pointerleave', () => clearTimeout(holdTimer));
+});
 document.getElementById('btn-close-ls').addEventListener('click', () => {
   document.getElementById('level-select-wrap').classList.remove('active');
 });
