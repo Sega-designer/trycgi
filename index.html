@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>GLIDE — Fill Every Cell</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0f0f1a;
+    color: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: #16162a;
+    border-bottom: 1px solid #2a2a4a;
+  }
+
+  #logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #7c6dfa;
+    text-shadow: 0 0 20px #7c6dfa88;
+  }
+
+  #level-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  #level-label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #888;
+    text-transform: uppercase;
+  }
+
+  #level-num {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  #moves-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  #moves-label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #888;
+    text-transform: uppercase;
+  }
+
+  #moves-num {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #f0a500;
+  }
+
+  #progress-bar-wrap {
+    width: 100%;
+    height: 3px;
+    background: #2a2a4a;
+  }
+
+  #progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #7c6dfa, #fa6dc8);
+    transition: width 0.3s ease;
+  }
+
+  #game-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    gap: 16px;
+    width: 100%;
+  }
+
+  #difficulty-badge {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: #1e1e36;
+    border: 1px solid #3a3a5a;
+    color: #aaa;
+  }
+
+  #canvas-wrap {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 40px #7c6dfa33;
+    border: 1px solid #2a2a4a;
+  }
+
+  canvas {
+    display: block;
+    touch-action: none;
+  }
+
+  #controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+
+  #btn-restart {
+    background: #2a2a4a;
+    color: #aaa;
+  }
+
+  #btn-restart:hover { background: #3a3a5a; color: #fff; }
+
+  #btn-hint {
+    background: #1e2a4a;
+    color: #6daaff;
+  }
+
+  #btn-hint:hover { background: #2a3a5a; }
+
+  #hint-count {
+    font-size: 0.7rem;
+    margin-left: 4px;
+    color: #f0a500;
+  }
+
+  #hint-line {
+    font-size: 0.75rem;
+    color: #6daaff;
+    height: 16px;
+    letter-spacing: 1px;
+  }
+
+  /* Overlay */
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0f0f1acc;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(6px);
+  }
+
+  #overlay.active { display: flex; }
+
+  #overlay-box {
+    background: #16162a;
+    border: 1px solid #3a3a5a;
+    border-radius: 20px;
+    padding: 40px 50px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 0 60px #7c6dfa44;
+    animation: popIn 0.3s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  #overlay-emoji { font-size: 3rem; }
+
+  #overlay-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #7c6dfa;
+  }
+
+  #overlay-sub {
+    font-size: 0.9rem;
+    color: #888;
+    line-height: 1.5;
+  }
+
+  #btn-next {
+    background: linear-gradient(135deg, #7c6dfa, #fa6dc8);
+    color: #fff;
+    padding: 12px 36px;
+    font-size: 1rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px #7c6dfa66;
+  }
+
+  #btn-next:hover { transform: scale(1.05); }
+
+  #btn-retry-overlay {
+    background: #2a2a4a;
+    color: #aaa;
+    padding: 10px 24px;
+  }
+
+  #btn-retry-overlay:hover { background: #3a3a5a; color: #fff; }
+
+  /* Level select */
+  #level-select-wrap {
+    position: fixed;
+    inset: 0;
+    background: #0f0f1a;
+    z-index: 200;
+    overflow-y: auto;
+    padding: 20px;
+    display: none;
+  }
+
+  #level-select-wrap.active { display: block; }
+
+  #ls-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  #ls-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #7c6dfa;
+  }
+
+  #btn-close-ls {
+    background: #2a2a4a;
+    color: #aaa;
+    padding: 8px 16px;
+  }
+
+  #ls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 10px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .ls-btn {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    background: #1e1e36;
+    border: 1px solid #2a2a4a;
+    color: #666;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    transition: all 0.15s;
+    padding: 0;
+  }
+
+  .ls-btn.unlocked {
+    color: #aaa;
+    border-color: #3a3a5a;
+  }
+
+  .ls-btn.completed {
+    background: #1a2a1a;
+    border-color: #2a5a2a;
+    color: #4dff4d;
+  }
+
+  .ls-btn.current {
+    background: #1e1a3a;
+    border-color: #7c6dfa;
+    color: #7c6dfa;
+    box-shadow: 0 0 12px #7c6dfa44;
+  }
+
+  .ls-btn:hover:not(.locked) { transform: scale(1.05); }
+
+  .ls-btn.locked { cursor: default; opacity: 0.4; }
+
+  .ls-star { font-size: 0.6rem; letter-spacing: 1px; color: #f0a500; }
+
+  #btn-levels {
+    background: #1e1e36;
+    border: 1px solid #3a3a5a;
+    color: #7c6dfa;
+    font-size: 0.75rem;
+    padding: 8px 16px;
+  }
+
+  #btn-levels:hover { background: #2a2a4a; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="logo">GLIDE</div>
+  <div id="level-info">
+    <div id="level-label">LEVEL</div>
+    <div id="level-num">1</div>
+  </div>
+  <div id="moves-display">
+    <div id="moves-label">MOVES</div>
+    <div id="moves-num">0</div>
+  </div>
+  <button id="btn-levels">☰ LEVELS</button>
+</div>
+
+<div id="progress-bar-wrap">
+  <div id="progress-bar" style="width:0%"></div>
+</div>
+
+<div id="game-area">
+  <div id="difficulty-badge">BEGINNER</div>
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+  </div>
+  <div id="hint-line"></div>
+  <div id="controls">
+    <button id="btn-restart">↺ RESTART</button>
+    <button id="btn-hint">💡 HINT <span id="hint-count">×3</span></button>
+  </div>
+</div>
+
+<div id="overlay">
+  <div id="overlay-box">
+    <div id="overlay-emoji">🎉</div>
+    <div id="overlay-title">PERFECT!</div>
+    <div id="overlay-sub"></div>
+    <button id="btn-next">NEXT LEVEL →</button>
+    <button id="btn-retry-overlay">Try Again</button>
+  </div>
+</div>
+
+<div id="level-select-wrap">
+  <div id="ls-header">
+    <div id="ls-title">ALL LEVELS</div>
+    <button id="btn-close-ls">✕ Close</button>
+  </div>
+  <div id="ls-grid"></div>
+</div>
+
+<script>
+// ─── LEVEL DEFINITIONS ────────────────────────────────────────────────────────
+// Each level: { grid: 2d array (0=empty, 1=wall, 2=path-cell), start: [r,c] }
+// 0 = walkable cell that must be filled
+// 1 = wall (blocked)
+// 's' = start position (also walkable)
+
+const DIFFICULTIES = [
+  { name: 'BEGINNER',    color: '#4dff9d', range: [1,10]  },
+  { name: 'EASY',        color: '#4dccff', range: [11,20] },
+  { name: 'MEDIUM',      color: '#f0a500', range: [21,30] },
+  { name: 'HARD',        color: '#ff6d6d', range: [31,40] },
+  { name: 'EXPERT',      color: '#fa6dc8', range: [41,50] },
+  { name: 'MASTER',      color: '#7c6dfa', range: [51,60] },
+];
+
+// Helper to build level from compact string notation
+// '.' = walkable, '#' = wall, 'S' = start
+function parseLevel(rows, startR, startC) {
+  const grid = rows.map(r => r.split('').map(c => c === '#' ? 1 : 0));
+  return { grid, start: [startR, startC] };
+}
+
+const LEVELS = [
+  // ─ BEGINNER (1-10) ─ very small, simple
+  /* 1 */ parseLevel(['...', '...', '...'], 0, 0),
+  /* 2 */ parseLevel(['....', '....'], 0, 0),
+  /* 3 */ parseLevel(['.....', '.....'], 0, 0),
+  /* 4 */ parseLevel(['...', '...', '...', '...'], 1, 0),
+  /* 5 */ parseLevel(['....', '#...', '....'], 0, 0),
+  /* 6 */ parseLevel(['....', '.##.', '....'], 0, 0),
+  /* 7 */ parseLevel(['.....', '.#...', '.....'], 2, 0),
+  /* 8 */ parseLevel(['#....', '.....', '....#'], 1, 0),
+  /* 9 */ parseLevel(['.....', '#.##.', '.....'], 0, 0),
+  /* 10 */ parseLevel(['......', '.#..#.', '......'], 0, 0),
+
+  // ─ EASY (11-20) ─ 4x4 to 5x5
+  /* 11 */ parseLevel(['....', '.##.', '.##.', '....'], 0, 0),
+  /* 12 */ parseLevel(['....', '....', '....', '....'], 3, 3),
+  /* 13 */ parseLevel(['.....', '.###.', '.....', '.###.', '.....'], 0, 0),
+  /* 14 */ parseLevel(['#....', '#....', '#....', '#....', '#....'], 4, 1),
+  /* 15 */ parseLevel(['.....', '.#.#.', '.....', '.#.#.', '.....'], 0, 0),
+  /* 16 */ parseLevel(['......', '......', '......', '......'], 0, 0),
+  /* 17 */ parseLevel(['.....', '#.#.#', '.....', '#.#.#', '.....'], 0, 0),
+  /* 18 */ parseLevel(['......', '.####.', '......', '.####.', '......'], 0, 0),
+  /* 19 */ parseLevel(['.....#', '.....#', '.....#', '.....#', '.....#', '......'], 0, 0),
+  /* 20 */ parseLevel(['......', '.#..#.', '.#..#.', '.#..#.', '......'], 0, 0),
+
+  // ─ MEDIUM (21-30) ─ 5x5 to 6x6, more complex walls
+  /* 21 */ parseLevel(['......', '.#.##.', '.#....', '.#.##.', '.#....', '......'], 5, 0),
+  /* 22 */ parseLevel(['.....', '.###.', '.....',  '.###.', '.....'], 2, 2),
+  /* 23 */ parseLevel(['#.....', '#.####', '#.....', '#.####', '#.....', '......'], 5, 0),
+  /* 24 */ parseLevel(['......', '......', '..##..', '..##..', '......', '......'], 0, 0),
+  /* 25 */ parseLevel(['.......', '.#...#.', '.#.#.#.', '.#...#.', '.......'], 0, 0),
+  /* 26 */ parseLevel(['......', '.####.', '.#....', '.####.', '......', '......'], 5, 5),
+  /* 27 */ parseLevel(['.......', '.#.#.#.', '.......', '.#.#.#.', '.......'], 0, 0),
+  /* 28 */ parseLevel(['#......', '.......', '.#####.', '.......', '.#####.', '.......', '#......'], 1, 0),
+  /* 29 */ parseLevel(['.......', '.##.##.', '.......', '.##.##.', '.......'], 0, 3),
+  /* 30 */ parseLevel(['........', '.######.', '.#....#.', '.#.##.#.', '.#....#.', '.######.', '........'], 0, 0),
+
+  // ─ HARD (31-40) ─ 6x6 to 7x7, maze-like
+  /* 31 */ parseLevel(['.......', '.#.#.#.', '.#.#.#.', '.......', '.#.#.#.', '.#.#.#.', '.......'], 0, 0),
+  /* 32 */ parseLevel(['........', '.######.', '.#....#.', '.#.##.#.', '.#.#..#.', '.#.####.', '.#......', '........'], 7, 0),
+  /* 33 */ parseLevel(['.......', '##.###.', '.......', '.###.#.', '.......', '.###.#.', '.......'], 0, 0),
+  /* 34 */ parseLevel(['........', '.#..##.#', '.#.#...#', '.#.#.##.', '.#...#..', '.#####..', '........', '........'], 0, 0),
+  /* 35 */ parseLevel(['.......', '.#.###.', '.#.....', '.#####.', '.....#.', '.###.#.', '.......'], 6, 0),
+  /* 36 */ parseLevel(['........', '........', '.######.', '.#....#.', '.#.##.#.', '.#....#.', '.######.', '........', '........'], 0, 0),
+  /* 37 */ parseLevel(['.......#', '.#####.#', '.#.....#', '.#.###.#', '.#.#...#', '.#.####.', '.#......', '........'], 7, 0),
+  /* 38 */ parseLevel(['#.......', '#.#####.', '#.#.....', '#.#.###.', '#.#.#.#.', '#.#...#.', '#.#####.', '#.......'], 7, 1),
+  /* 39 */ parseLevel(['........', '.##.##.#', '.#...#.#', '.#.#.#.#', '.#.#...#', '.#.#####', '.#......', '........'], 0, 0),
+  /* 40 */ parseLevel(['.........', '.#######.', '.#.....#.', '.#.###.#.', '.#.#.#.#.', '.#.###.#.', '.#.....#.', '.#######.', '.........'], 0, 0),
+
+  // ─ EXPERT (41-50) ─ 7x7 to 8x8, complex spirals
+  /* 41 */ parseLevel(['.......#.', '#.#####.#', '#.#.....#', '#.#.###.#', '#.#.#.#.#', '#.#.###.#', '#.#.....#', '#.#####.#', '#........'], 0, 0),
+  /* 42 */ parseLevel(['#........', '#.######.', '#.#....#.', '#.#.##.#.', '#.#.#..#.', '#.#.####.', '#.#......', '#.########', '#........'], 0, 8),
+  /* 43 */ parseLevel(['.........', '.#######.', '.#.....#.', '.#.###.#.', '.#.#.#.#.', '.#.#.###.', '.#.#.....', '.#.######', '.........'], 0, 0),
+  /* 44 */ parseLevel(['#........#', '#.########', '#.#......#', '#.#.####.#', '#.#.#..#.#', '#.#.#.##.#', '#.#.#....#', '#.#.######', '#.#......#', '#.########'], 0, 1),
+  /* 45 */ parseLevel(['.........', '.#######.', '.#.....#.', '.#.###.#.', '.#.#.#.#.', '.#.###.#.', '.#.....#.', '.#######.', '.........'], 4, 4),
+  /* 46 */ parseLevel(['..........', '.########.', '.#......#.', '.#.######.', '.#.#....#.', '.#.#.##.#.', '.#.#....#.', '.#.######.', '.#......#.', '.########.', '..........'], 0, 0),
+  /* 47 */ parseLevel(['.........', '.#.#.###.', '.#.#...#.', '.#.####..',  '.#......#', '.########', '.#......#', '.#.######', '.........'], 0, 0),
+  /* 48 */ parseLevel(['#.........', '#.########', '#.#......#', '#.#.######', '#.#.#....#', '#.#.#.##.#', '#.#.#....#', '#.#.######', '#.#......#', '#.########', '#.........'], 0, 1),
+  /* 49 */ parseLevel(['.........', '.#######.', '.#.....#.', '.#.###.#.', '.#.#...#.', '.#.#.###.', '.#.#.#...', '.#.#.####', '.........'], 0, 8),
+  /* 50 */ parseLevel(['..........', '.########.', '.#......#.', '.#.######.', '.#.#....#.', '.#.#.##.#.', '.#.#.#..#.', '.#.#.####.', '.#.#......', '.#.########',  '..........'], 0, 0),
+
+  // ─ MASTER (51-60) ─ large, very complex
+  /* 51 */ parseLevel(['...........', '.#########.', '.#.......#.', '.#.#####.#.', '.#.#...#.#.', '.#.#.#.#.#.', '.#.#...#.#.', '.#.#####.#.', '.#.......#.', '.#########.', '...........'], 0, 0),
+  /* 52 */ parseLevel(['...........', '.#########.', '.#.......#.', '.#.#####.#.', '.#.#...#.#.', '.#.#.#.#.#.', '.#.#...#.#.', '.#.#####.#.', '.#.......#.', '.#########.', '...........'], 10, 10),
+  /* 53 */ parseLevel(['............', '.##########.', '.#........#.', '.#.########.', '.#.#......#.', '.#.#.####.#.', '.#.#.#..#.#.', '.#.#.####.#.', '.#.#......#.', '.#.########.', '.#........#.', '.##########.', '............'], 0, 0),
+  /* 54 */ parseLevel(['............', '.##########.', '.#........#.', '.#.########.', '.#.#......#.', '.#.#.####.#.', '.#.#.#..#.#.', '.#.#.####.#.', '.#.#......#.', '.#.########.', '.#........#.', '.##########.', '............'], 6, 6),
+  /* 55 */ parseLevel(['.............', '.###########.', '.#.........#.', '.#.#########.', '.#.#.......#.', '.#.#.#####.#.', '.#.#.#...#.#.', '.#.#.#.#.#.#.', '.#.#.#...#.#.', '.#.#.#####.#.', '.#.#.......#.', '.#.#########.', '.#.........#.', '.###########.', '.............'], 0, 0),
+  /* 56 */ parseLevel(['.............', '.###########.', '.#.........#.', '.#.#########.', '.#.#.......#.', '.#.#.#####.#.', '.#.#.#...#.#.', '.#.#.#.#.#.#.', '.#.#.#...#.#.', '.#.#.#####.#.', '.#.#.......#.', '.#.#########.', '.#.........#.', '.###########.', '.............'], 7, 7),
+  /* 57 */ parseLevel(['..............', '.############.', '.#..........#.', '.#.##########.', '.#.#........#.', '.#.#.########.', '.#.#.#......#.', '.#.#.#.####.#.', '.#.#.#.#..#.#.', '.#.#.#.####.#.', '.#.#.#......#.', '.#.#.########.', '.#.#........#.', '.#.##########.', '.#..........#.', '.############.', '..............'], 0, 0),
+  /* 58 */ parseLevel(['..............', '.############.', '.#..........#.', '.#.##########.', '.#.#........#.', '.#.#.########.', '.#.#.#......#.', '.#.#.#.####.#.', '.#.#.#.#..#.#.', '.#.#.#.####.#.', '.#.#.#......#.', '.#.#.########.', '.#.#........#.', '.#.##########.', '.#..........#.', '.############.', '..............'], 8, 8),
+  /* 59 */ parseLevel(['...............', '.#############.', '.#...........#.', '.#.###########.', '.#.#.........#.', '.#.#.#########.', '.#.#.#.......#.', '.#.#.#.#####.#.', '.#.#.#.#...#.#.', '.#.#.#.#.#.#.#.', '.#.#.#.#...#.#.', '.#.#.#.#####.#.', '.#.#.#.......#.', '.#.#.#########.', '.#.#.........#.', '.#.###########.', '.#...........#.', '.#############.', '...............'], 0, 0),
+  /* 60 */ parseLevel(['...............', '.#############.', '.#...........#.', '.#.###########.', '.#.#.........#.', '.#.#.#########.', '.#.#.#.......#.', '.#.#.#.#####.#.', '.#.#.#.#...#.#.', '.#.#.#.#.#.#.#.', '.#.#.#.#...#.#.', '.#.#.#.#####.#.', '.#.#.#.......#.', '.#.#.#########.', '.#.#.........#.', '.#.###########.', '.#...........#.', '.#############.', '...............'], 9, 9),
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'glide_progress';
+
+function loadProgress() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return {
+      current: d.current || 0,
+      completed: new Set(d.completed || []),
+      hints: d.hints !== undefined ? d.hints : 3,
+    };
+  } catch { return { current: 0, completed: new Set(), hints: 3 }; }
+}
+
+function saveProgress(prog) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    current: prog.current,
+    completed: [...prog.completed],
+    hints: prog.hints,
+  }));
+}
+
+let prog = loadProgress();
+
+// ─── GAME STATE ───────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let level, grid, rows, cols, cellSize, playerR, playerC, filled, totalCells, moves;
+let animating = false;
+let hintPath = null;
+let hintStep = 0;
+
+const CELL_PAD = 2;
+
+function getDifficulty(levelIdx) {
+  for (const d of DIFFICULTIES) {
+    if (levelIdx + 1 >= d.range[0] && levelIdx + 1 <= d.range[1]) return d;
+  }
+  return DIFFICULTIES[DIFFICULTIES.length - 1];
+}
+
+function initLevel(idx) {
+  const def = LEVELS[idx];
+  if (!def) return;
+
+  level = def;
+  rows = def.grid.length;
+  cols = def.grid[0].length;
+  grid = def.grid.map(r => [...r]);
+
+  // Compute cell size to fit
+  const maxW = Math.min(window.innerWidth - 40, 540);
+  const maxH = Math.min(window.innerHeight - 240, 540);
+  cellSize = Math.floor(Math.min(maxW / cols, maxH / rows));
+  cellSize = Math.max(cellSize, 28);
+  cellSize = Math.min(cellSize, 64);
+
+  canvas.width = cols * cellSize;
+  canvas.height = rows * cellSize;
+
+  playerR = def.start[0];
+  playerC = def.start[1];
+  grid[playerR][playerC] = 2; // mark as filled
+
+  totalCells = 0;
+  filled = 1;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      if (def.grid[r][c] === 0) totalCells++;
+  totalCells++; // include start
+
+  moves = 0;
+  hintPath = null;
+  hintStep = 0;
+  animating = false;
+
+  updateUI(idx);
+  draw();
+}
+
+function updateUI(idx) {
+  document.getElementById('level-num').textContent = idx + 1;
+  document.getElementById('moves-num').textContent = moves;
+  const pct = (filled / totalCells * 100).toFixed(0);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  const diff = getDifficulty(idx);
+  const badge = document.getElementById('difficulty-badge');
+  badge.textContent = diff.name;
+  badge.style.color = diff.color;
+  badge.style.borderColor = diff.color + '55';
+  document.getElementById('hint-count').textContent = '×' + prog.hints;
+}
+
+// ─── DRAW ─────────────────────────────────────────────────────────────────────
+const COLORS = {
+  wall:    '#0a0a18',
+  empty:   '#1a1a2e',
+  filled:  '#7c6dfa',
+  filledB: '#9d91ff',
+  player:  '#fff',
+  hint:    '#f0a50066',
+};
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = c * cellSize;
+      const y = r * cellSize;
+      const cell = grid[r][c];
+
+      if (cell === 1) {
+        // Wall
+        ctx.fillStyle = COLORS.wall;
+        ctx.fillRect(x, y, cellSize, cellSize);
+      } else if (cell === 2) {
+        // Filled
+        drawFilledCell(x, y, r, c);
+      } else {
+        // Empty walkable
+        ctx.fillStyle = COLORS.empty;
+        ctx.fillRect(x + CELL_PAD, y + CELL_PAD,
+                     cellSize - CELL_PAD*2, cellSize - CELL_PAD*2);
+        ctx.fillStyle = '#ffffff08';
+        ctx.fillRect(x + CELL_PAD, y + CELL_PAD,
+                     cellSize - CELL_PAD*2, 1);
+      }
+
+      // Hint overlay
+      if (hintPath) {
+        const inHint = hintPath.some(([hr,hc]) => hr === r && hc === c);
+        if (inHint && cell !== 2) {
+          ctx.fillStyle = '#f0a50033';
+          ctx.fillRect(x + CELL_PAD, y + CELL_PAD,
+                       cellSize - CELL_PAD*2, cellSize - CELL_PAD*2);
+        }
+      }
+    }
+  }
+
+  // Player
+  const px = playerC * cellSize + cellSize / 2;
+  const py = playerR * cellSize + cellSize / 2;
+  const pr = cellSize * 0.28;
+  ctx.beginPath();
+  ctx.arc(px, py, pr, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(px, py, pr * 0.55, 0, Math.PI * 2);
+  ctx.fillStyle = '#7c6dfa';
+  ctx.fill();
+
+  // Progress text inside board
+  const pct = Math.round(filled / totalCells * 100);
+  if (cellSize >= 36) {
+    ctx.fillStyle = '#ffffff22';
+    ctx.font = `bold ${Math.max(10, cellSize * 0.3)}px system-ui`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(pct + '%', canvas.width - 4, canvas.height - 2);
+  }
+}
+
+function drawFilledCell(x, y, r, c) {
+  const diff = getDifficulty(prog.current);
+  ctx.fillStyle = COLORS.filled;
+  ctx.fillRect(x + CELL_PAD, y + CELL_PAD,
+               cellSize - CELL_PAD*2, cellSize - CELL_PAD*2);
+
+  // Connect to neighbors
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (const [dr,dc] of dirs) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === 2) {
+      if (dr === 0) {
+        // horizontal neighbor
+        const bx = dc > 0 ? x + cellSize - CELL_PAD : x;
+        ctx.fillRect(bx, y + CELL_PAD, CELL_PAD, cellSize - CELL_PAD*2);
+      } else {
+        // vertical neighbor
+        const by = dr > 0 ? y + cellSize - CELL_PAD : y;
+        ctx.fillRect(x + CELL_PAD, by, cellSize - CELL_PAD*2, CELL_PAD);
+      }
+    }
+  }
+
+  // Subtle top highlight
+  ctx.fillStyle = '#ffffff1a';
+  ctx.fillRect(x + CELL_PAD, y + CELL_PAD, cellSize - CELL_PAD*2, 2);
+}
+
+// ─── MOVEMENT ─────────────────────────────────────────────────────────────────
+function move(dr, dc) {
+  if (animating) return;
+
+  let r = playerR, c = playerC;
+  let moved = false;
+
+  while (true) {
+    const nr = r + dr, nc = c + dc;
+    if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) break;
+    if (grid[nr][nc] === 1) break; // wall
+    r = nr;
+    c = nc;
+    moved = true;
+    if (grid[r][c] !== 2) {
+      grid[r][c] = 2;
+      filled++;
+    }
+  }
+
+  if (!moved) return;
+
+  moves++;
+  playerR = r;
+  playerC = c;
+
+  document.getElementById('moves-num').textContent = moves;
+  const pct = (filled / totalCells * 100).toFixed(0);
+  document.getElementById('progress-bar').style.width = pct + '%';
+
+  hintPath = null;
+  document.getElementById('hint-line').textContent = '';
+
+  draw();
+
+  if (filled >= totalCells) {
+    setTimeout(() => showWin(), 300);
+  }
+}
+
+// ─── WIN ──────────────────────────────────────────────────────────────────────
+function showWin() {
+  prog.completed.add(prog.current);
+  saveProgress(prog);
+
+  const overlay = document.getElementById('overlay');
+  document.getElementById('overlay-emoji').textContent = moves <= totalCells + 2 ? '🏆' : '🎉';
+  document.getElementById('overlay-title').textContent = moves <= totalCells ? 'PERFECT!' : 'SOLVED!';
+  document.getElementById('overlay-sub').textContent =
+    `Level ${prog.current + 1} completed in ${moves} moves.\n` +
+    (prog.current + 1 < LEVELS.length ? `Next: Level ${prog.current + 2}` : 'You beat all levels!');
+
+  const btnNext = document.getElementById('btn-next');
+  if (prog.current + 1 < LEVELS.length) {
+    btnNext.style.display = '';
+    btnNext.textContent = 'NEXT LEVEL →';
+  } else {
+    btnNext.style.display = 'none';
+  }
+
+  overlay.classList.add('active');
+}
+
+// ─── HINT ─────────────────────────────────────────────────────────────────────
+function giveHint() {
+  if (prog.hints <= 0) {
+    document.getElementById('hint-line').textContent = 'No hints left!';
+    return;
+  }
+
+  // BFS to find a path from current position that fills remaining cells
+  // Use simple greedy: find direction with most unfilled cells in line
+  const dirs = [[-1,0,'↑'],[1,0,'↓'],[0,-1,'←'],[0,1,'→']];
+  let best = null, bestScore = -1;
+
+  for (const [dr, dc, arrow] of dirs) {
+    let r = playerR, c = playerC;
+    let count = 0;
+    const cells = [];
+    while (true) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) break;
+      if (grid[nr][nc] === 1) break;
+      r = nr; c = nc;
+      if (grid[r][c] !== 2) count++;
+      cells.push([r, c]);
+    }
+    if (cells.length === 0) continue;
+    if (count > bestScore) {
+      bestScore = count;
+      best = { arrow, cells };
+    }
+  }
+
+  if (!best || bestScore === 0) {
+    document.getElementById('hint-line').textContent = 'No useful move found!';
+    return;
+  }
+
+  prog.hints--;
+  saveProgress(prog);
+  document.getElementById('hint-count').textContent = '×' + prog.hints;
+
+  hintPath = best.cells;
+  document.getElementById('hint-line').textContent = `Hint: swipe ${best.arrow}`;
+  draw();
+
+  setTimeout(() => {
+    hintPath = null;
+    document.getElementById('hint-line').textContent = '';
+    draw();
+  }, 2000);
+}
+
+// ─── INPUT ────────────────────────────────────────────────────────────────────
+let touchStartX = 0, touchStartY = 0;
+
+document.addEventListener('keydown', e => {
+  const map = { ArrowUp: [-1,0], ArrowDown: [1,0], ArrowLeft: [0,-1], ArrowRight: [0,1],
+                w: [-1,0], s: [1,0], a: [0,-1], d: [0,1] };
+  const d = map[e.key];
+  if (d) { e.preventDefault(); move(d[0], d[1]); }
+});
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  const minSwipe = 20;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (Math.abs(dx) > minSwipe) move(0, dx > 0 ? 1 : -1);
+  } else {
+    if (Math.abs(dy) > minSwipe) move(dy > 0 ? 1 : -1, 0);
+  }
+}, { passive: false });
+
+// Mouse drag
+let mouseDown = false, mouseSX = 0, mouseSY = 0;
+canvas.addEventListener('mousedown', e => {
+  mouseDown = true;
+  mouseSX = e.clientX;
+  mouseSY = e.clientY;
+});
+window.addEventListener('mouseup', e => {
+  if (!mouseDown) return;
+  mouseDown = false;
+  const dx = e.clientX - mouseSX;
+  const dy = e.clientY - mouseSY;
+  const minSwipe = 20;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (Math.abs(dx) > minSwipe) move(0, dx > 0 ? 1 : -1);
+  } else {
+    if (Math.abs(dy) > minSwipe) move(dy > 0 ? 1 : -1, 0);
+  }
+});
+
+// ─── BUTTONS ──────────────────────────────────────────────────────────────────
+document.getElementById('btn-restart').addEventListener('click', () => {
+  initLevel(prog.current);
+});
+
+document.getElementById('btn-hint').addEventListener('click', giveHint);
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  if (prog.current + 1 < LEVELS.length) {
+    prog.current++;
+    saveProgress(prog);
+    document.getElementById('overlay').classList.remove('active');
+    initLevel(prog.current);
+  }
+});
+
+document.getElementById('btn-retry-overlay').addEventListener('click', () => {
+  document.getElementById('overlay').classList.remove('active');
+  initLevel(prog.current);
+});
+
+document.getElementById('btn-levels').addEventListener('click', showLevelSelect);
+document.getElementById('btn-close-ls').addEventListener('click', () => {
+  document.getElementById('level-select-wrap').classList.remove('active');
+});
+
+// ─── LEVEL SELECT ─────────────────────────────────────────────────────────────
+function showLevelSelect() {
+  const wrap = document.getElementById('level-select-wrap');
+  const grid = document.getElementById('ls-grid');
+  grid.innerHTML = '';
+
+  LEVELS.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'ls-btn';
+
+    const unlocked = i === 0 || prog.completed.has(i - 1) || i <= prog.current;
+    const completed = prog.completed.has(i);
+    const current = i === prog.current;
+
+    btn.textContent = i + 1;
+
+    if (completed) {
+      btn.classList.add('completed');
+      const star = document.createElement('div');
+      star.className = 'ls-star';
+      star.textContent = '★★★';
+      btn.appendChild(star);
+    } else if (current) {
+      btn.classList.add('current', 'unlocked');
+    } else if (unlocked) {
+      btn.classList.add('unlocked');
+    } else {
+      btn.classList.add('locked');
+    }
+
+    if (unlocked) {
+      btn.addEventListener('click', () => {
+        prog.current = i;
+        saveProgress(prog);
+        wrap.classList.remove('active');
+        initLevel(i);
+      });
+    }
+
+    grid.appendChild(btn);
+  });
+
+  wrap.classList.add('active');
+}
+
+// ─── START ────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => initLevel(prog.current));
+initLevel(prog.current);
+</script>
+</body>
+</html>
